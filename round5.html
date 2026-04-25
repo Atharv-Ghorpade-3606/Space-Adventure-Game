@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Ultimate Space Mission Launch</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{--accent:#29b6f6;--glass:rgba(5,10,20,0.55)}
+  html,body{height:100%;margin:0;font-family:'Orbitron',sans-serif;background:#000;color:#fff;overflow:hidden}
+
+  /* Starfield background fetched from Unsplash (reliable CDN) */
+  body{
+    background-image: url('https://images.unsplash.com/photo-1444703686981-a3abbc4d4fe3?q=80&w=1920&auto=format&fit=crop');
+    background-size:cover;
+    background-position:center center;
+    animation:pan 60s linear infinite;
+  }
+  @keyframes pan{from{background-position:0 0}to{background-position:0 2000px}}
+
+  /* faint moving layer of stars (CSS generated) */
+  .stars{position:fixed;inset:0;background-repeat:repeat;background-image:radial-gradient(2px 2px at 10px 10px,#ffffff33 50%,transparent 51%);opacity:0.6;animation:starMove 120s linear infinite;pointer-events:none;mix-blend-mode:screen}
+  @keyframes starMove{from{transform:translateY(0)}to{transform:translateY(-1000px)}}
+
+  .container{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:22px}
+
+  /* Story card */
+  .card{width:min(980px,94%);background:var(--glass);backdrop-filter:blur(6px);border-radius:16px;padding:22px;box-shadow:0 6px 30px rgba(0,0,0,0.6);text-align:center}
+  .card p{margin:.4rem 0;font-size:1.05rem}
+  .card strong{color:var(--accent)}
+
+  /* Inline SVG ship */
+  .ship-wrap{display:flex;justify-content:center}
+  .ship{width:220px;height:auto;filter:drop-shadow(0 8px 20px rgba(0,0,0,0.7));animation:float 3s ease-in-out infinite}
+  @keyframes float{0%{transform:translateY(0)}50%{transform:translateY(-12px)}100%{transform:translateY(0)}}
+
+  /* Lever */
+  .lever-row{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:6px}
+  .lever-base{width:240px;height:64px;border-radius:14px;background:#0b1220;border:1px solid rgba(255,255,255,0.06);position:relative;box-shadow:0 6px 26px rgba(0,0,0,0.6);cursor:pointer}
+  .lever-stick{width:32px;height:170px;background:linear-gradient(#bdbdbd,#7a7a7a);border-radius:12px;position:absolute;left:50%;transform:translateX(-50%) rotate(0deg);transform-origin:bottom center;transition:transform .34s cubic-bezier(.2,.9,.2,1)}
+  .lever-knob{width:78px;height:78px;border-radius:50%;position:absolute;top:-39px;left:50%;transform:translateX(-50%);background:radial-gradient(circle,#ff6e6e,#b20000);box-shadow:0 0 30px rgba(255,80,80,0.95)}
+  .lever-base:active .lever-stick{transform:translateX(-50%) rotate(-60deg)}
+
+  .hint{font-size:.95rem;color:#cfefff;opacity:.9}
+
+  /* Countdown display */
+  .countdown-display {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 5, 15, 0.85);
+    z-index: 1000;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.5s, visibility 0.5s;
+    backdrop-filter: blur(10px);
+  }
+  
+  .countdown-display.active {
+    opacity: 1;
+    visibility: visible;
+  }
+  
+  .countdown-number {
+    font-size: 8rem;
+    font-weight: bold;
+    color: #29b6f6;
+    text-shadow: 0 0 30px rgba(41, 182, 246, 0.8);
+    animation: pulse 1s ease-in-out infinite;
+  }
+  
+  @keyframes pulse {
+    0% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.2); opacity: 0.8; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  
+  .launch-text {
+    font-size: 3rem;
+    color: #ff6e6e;
+    text-shadow: 0 0 20px rgba(255, 110, 110, 0.7);
+    animation: pulse 0.5s ease-in-out infinite;
+    display: none;
+  }
+  
+  .launch-text.active {
+    display: block;
+  }
+
+  /* Engine fire animation */
+  .engine-fire {
+    position: absolute;
+    bottom: -120px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 40px;
+    height: 120px;
+    background: radial-gradient(ellipse at center, #ff9a00 0%, #ff3e3e 70%, transparent 100%);
+    filter: blur(10px);
+    opacity: 0;
+    transition: opacity 0.3s;
+    z-index: -1;
+  }
+  
+  .engine-fire.active {
+    opacity: 1;
+    animation: flame 0.3s ease-in-out infinite alternate;
+  }
+  
+  @keyframes flame {
+    0% { height: 120px; background: radial-gradient(ellipse at center, #ff9a00 0%, #ff3e3e 70%, transparent 100%); }
+    100% { height: 150px; background: radial-gradient(ellipse at center, #ffff00 0%, #ff5722 70%, transparent 100%); }
+  }
+
+  /* footer */
+  .footer{position:fixed;left:16px;bottom:14px;font-size:.9rem;color:#cfefff;opacity:.9}
+
+  /* responsive */
+  @media (max-width:520px){
+    .ship{width:140px}
+    .card p{font-size:.95rem}
+    .lever-base{width:170px;height:56px}
+    .lever-stick{height:120px}
+    .countdown-number{font-size:5rem}
+    .launch-text{font-size:2rem}
+  }
+</style>
+</head>
+<body>
+  <div class="stars" aria-hidden="true"></div>
+
+  <!-- Countdown overlay -->
+  <div class="countdown-display" id="countdownDisplay">
+    <div class="countdown-number" id="countdownNumber">3</div>
+    <div class="launch-text" id="launchText">LAUNCH!</div>
+  </div>
+
+  <div class="container">
+    <div class="card" role="region" aria-label="mission status">
+      <div class="ship-wrap">
+        <!-- Inline spaceship SVG (no external image needed) -->
+        <svg class="ship" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="g1" x1="0" x2="1"><stop offset="0%" stop-color="#e0f7ff"/><stop offset="100%" stop-color="#7fd3ff"/></linearGradient>
+            <radialGradient id="flame" cx="50%" cy="30%"><stop offset="0%" stop-color="#ffd86b"/><stop offset="50%" stop-color="#ff7a3d"/><stop offset="100%" stop-color="#ff3e3e"/></radialGradient>
+            <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          </defs>
+          <!-- body -->
+          <g transform="translate(100,30)">
+            <ellipse cx="0" cy="160" rx="48" ry="22" fill="#0b1220" opacity="0.9"/>
+            <path d="M0 -10 L36 110 L0 140 L-36 110 Z" fill="url(#g1)" stroke="#072033" stroke-width="2"/>
+            <circle cx="0" cy="30" r="12" fill="#021627" stroke="#9fe6ff" stroke-width="2"/>
+            <!-- fins -->
+            <path d="M36 110 L76 130 L56 94 Z" fill="#8fb9ff" opacity="0.9"/>
+            <path d="M-36 110 L-76 130 L-56 94 Z" fill="#8fb9ff" opacity="0.9"/>
+            <!-- flame -->
+            <g transform="translate(0,140)">
+              <ellipse cx="0" cy="20" rx="22" ry="12" fill="#ffb86b" opacity="0.15"/>
+              <path d="M0 0 C10 30 20 50 0 80 C-20 50 -10 30 0 0 Z" fill="url(#flame)" filter="url(#glow)" opacity="0.95" id="shipFlame"/>
+            </g>
+          </g>
+        </svg>
+        <div class="engine-fire" id="engineFire"></div>
+      </div>
+
+      <p>🛠️ <strong>Mission update:</strong> You have successfully located and repaired the lost starship.</p>
+      <p>🌌 To return to Earth you must launch through hazardous space — asteroids, radiation storms and wormholes await.</p>
+      <p>🚀 Pull the <strong>Launch Lever</strong> to ignite the engines and begin your journey home.</p>
+
+      <div class="lever-row">
+        <div class="lever-base" role="button" aria-label="Launch lever" onclick="startCountdown(event)">
+          <div class="lever-stick" id="lever"></div>
+          <div class="lever-knob"></div>
+        </div>
+        <div class="hint">Tip: press and hold (or tap) the lever, then release to launch.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">Status: Systems nominal • Destination: Earth</div>
+
+<script>
+// Launch action with countdown
+function startCountdown(e){
+  // Prevent multiple clicks
+  if (window.countdownActive) return;
+  window.countdownActive = true;
+  
+  // Get elements
+  const lever = document.getElementById('lever');
+  const countdownDisplay = document.getElementById('countdownDisplay');
+  const countdownNumber = document.getElementById('countdownNumber');
+  const launchText = document.getElementById('launchText');
+  const shipFlame = document.getElementById('shipFlame');
+  const engineFire = document.getElementById('engineFire');
+  
+  // Animate lever
+  lever.style.transform = 'translateX(-50%) rotate(-60deg)';
+  
+  // Show countdown display
+  countdownDisplay.classList.add('active');
+  
+  // Start countdown from 3
+  let count = 3;
+  countdownNumber.textContent = count;
+  
+  // Make flame more visible
+  shipFlame.style.opacity = '1';
+  engineFire.classList.add('active');
+  
+  // Play countdown sound if available (optional)
+  playBeepSound();
+  
+  const countdownInterval = setInterval(() => {
+    count--;
+    
+    if (count > 0) {
+      countdownNumber.textContent = count;
+      playBeepSound();
+    } else {
+      // Countdown finished - show LAUNCH!
+      clearInterval(countdownInterval);
+      countdownNumber.style.display = 'none';
+      launchText.classList.add('active');
+      playLaunchSound();
+      
+      // More intense engine fire
+      engineFire.style.height = '180px';
+      engineFire.style.width = '60px';
+      
+      // Open game link after a short delay
+      setTimeout(() => {
+        window.open('https://prizes.gamee.com/game/atariasteroids', '_blank');
+        
+        // Reset everything after 2 seconds
+        setTimeout(() => {
+          resetLaunchSequence(lever, countdownDisplay, countdownNumber, launchText, shipFlame, engineFire);
+        }, 2000);
+      }, 1000);
+    }
+  }, 1000); // Countdown every second
+}
+
+// Reset the launch sequence
+function resetLaunchSequence(lever, countdownDisplay, countdownNumber, launchText, shipFlame, engineFire) {
+  // Hide countdown
+  countdownDisplay.classList.remove('active');
+  
+  // Reset lever
+  lever.style.transform = 'translateX(-50%) rotate(0deg)';
+  
+  // Reset countdown display
+  countdownNumber.style.display = 'block';
+  countdownNumber.textContent = '3';
+  launchText.classList.remove('active');
+  
+  // Reset flame
+  shipFlame.style.opacity = '0.95';
+  engineFire.classList.remove('active');
+  engineFire.style.height = '120px';
+  engineFire.style.width = '40px';
+  
+  // Allow launching again
+  window.countdownActive = false;
+}
+
+// Simple beep sound simulation (using Web Audio API if available)
+function playBeepSound() {
+  try {
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    const oscillator = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+    
+    oscillator.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+    
+    oscillator.frequency.value = 800;
+    oscillator.type = 'sine';
+    
+    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+    
+    oscillator.start(audioContext.currentTime);
+    oscillator.stop(audioContext.currentTime + 0.5);
+  } catch (e) {
+    // Audio not supported, continue silently
+    console.log("Audio not supported");
+  }
+}
+
+// Launch sound
+function playLaunchSound() {
+  try {
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    const oscillator1 = audioContext.createOscillator();
+    const oscillator2 = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+    
+    oscillator1.connect(gainNode);
+    oscillator2.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+    
+    oscillator1.frequency.value = 200;
+    oscillator2.frequency.value = 400;
+    oscillator1.type = 'sawtooth';
+    oscillator2.type = 'sawtooth';
+    
+    gainNode.gain.setValueAtTime(0.5, audioContext.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 1.5);
+    
+    oscillator1.start(audioContext.currentTime);
+    oscillator2.start(audioContext.currentTime);
+    oscillator1.stop(audioContext.currentTime + 1.5);
+    oscillator2.stop(audioContext.currentTime + 1.5);
+  } catch (e) {
+    // Audio not supported, continue silently
+    console.log("Audio not supported");
+  }
+}
+
+// Touch/click event for better mobile support
+document.querySelector('.lever-base').addEventListener('touchstart', function(e) {
+  e.preventDefault();
+  if (!window.countdownActive) {
+    startCountdown(e);
+  }
+});
+
+// Add some visual effects when page loads
+window.addEventListener('load', function() {
+  // Add a subtle pulse to the lever knob
+  const knob = document.querySelector('.lever-knob');
+  knob.style.animation = 'pulse 2s infinite';
+  
+  // Add CSS for knob pulse
+  const style = document.createElement('style');
+  style.textContent = `
+    @keyframes pulse {
+      0% { box-shadow: 0 0 30px rgba(255,80,80,0.95); }
+      50% { box-shadow: 0 0 50px rgba(255,80,80,1); }
+      100% { box-shadow: 0 0 30px rgba(255,80,80,0.95); }
+    }
+  `;
+  document.head.appendChild(style);
+});
+</script>
+</body>
+</html>
